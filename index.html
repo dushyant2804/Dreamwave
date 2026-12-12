@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#100d18">
+  <meta name="description" content="Dreamweave — private interactive stories and characters.">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/styles.css">
+  <title>Dreamweave</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar"><a class="brand" href="#" aria-label="Dreamweave home"><span class="brand-mark">✦</span> dreamweave</a><button class="avatar" id="profileBtn" aria-label="Profile">D</button></header>
+    <main>
+      <section class="welcome"><p class="eyebrow">YOUR PRIVATE STORY UNIVERSE</p><h1>Stories that<br><em>come alive.</em></h1><p class="muted">Create a character. Step into a world. See where the story takes you.</p><button class="primary" id="createBtn">＋ Create a character</button></section>
+      <section class="section"><div class="section-head"><h2>Your characters</h2><span id="characterCount" class="muted small">0 saved</span></div><div id="characters" class="character-grid"><div class="empty"><span>✧</span><p>Your next favourite character starts here.</p><small>Create one to begin your first story.</small></div></div></section>
+      <section class="section"><div class="section-head"><h2>Recent stories</h2></div><div id="stories" class="story-list"><p class="muted small">Your stories will appear here.</p></div></section>
+    </main>
+    <nav class="bottom-nav"><a class="active" href="#"><span>⌂</span>Home</a><a href="#characters"><span>✧</span>Discover</a><a href="#stories"><span>▤</span>Stories</a><button id="friendsBtn"><span>♧</span>Friends</button></nav>
+  </div>
+  <dialog id="createDialog"><form method="dialog" id="characterForm"><div class="dialog-head"><div><p class="eyebrow">NEW COMPANION</p><h2>Create a character</h2></div><button class="icon-btn" value="cancel" aria-label="Close">×</button></div>
+    <label>Character name<input name="name" maxlength="40" placeholder="Give them a name" required></label>
+    <label>Gender<select name="gender"><option>Woman</option><option>Man</option><option>Non-binary</option><option>Genderfluid</option><option>Other</option></select></label>
+    <label>Age <input name="age" type="number" min="18" max="120" value="25" required></label>
+    <label>Personality and background<textarea name="bio" rows="4" maxlength="700" placeholder="Who are they? What makes them interesting?"></textarea></label>
+    <label>Story setting<input name="setting" maxlength="100" placeholder="A rainy city, a fantasy kingdom…"></label>
+    <button class="primary full" type="submit">Create character</button><p class="fine">Characters must be fictional adults aged 18 or older.</p>
+  </form></dialog>
+  <dialog id="chatDialog"><section class="chat-panel"><header class="chat-head"><button class="icon-btn" id="closeChat">‹</button><div><strong id="chatName">Character</strong><small>YOUR STORY</small></div><button class="icon-btn" id="chatMenu">⋯</button></header><div id="chatMessages" class="messages"></div><form id="messageForm" class="composer"><textarea id="messageInput" rows="1" placeholder="Write what happens next…" required></textarea><button class="send" aria-label="Send">➤</button></form><p class="fine chat-note">Local preview: AI-generated replies and cloud sync are not connected yet.</p></section></dialog>
+  <dialog id="friendsDialog"><div class="dialog-head"><div><p class="eyebrow">PLAY TOGETHER</p><h2>Shared stories</h2></div><button class="icon-btn" id="closeFriends">×</button></div><p class="muted">Invite a friend to join a story. Real invite codes and live multiplayer will be added with the secure cloud backend.</p><div class="notice">Your private chats stay private. Only stories you choose to share will be visible to invited participants.</div></dialog>
+  <script src="/app.js"></script>
+</body></html>
