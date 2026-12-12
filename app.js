@@ -221,7 +221,8 @@ async function loadCloudData(){
     migrationWarning=migrationError.message||"Some older device-only stories could not be uploaded yet.";
     console.warn("Dreamwave legacy migration deferred:",migrationError);
   }
-  const {data:profile}=await supabaseClient.from("profiles").select("language_preference").eq("id",currentUser.id).maybeSingle();
+  try{
+    const {data:profile}=await supabaseClient.from("profiles").select("language_preference").eq("id",currentUser.id).maybeSingle();
     if(profile?.language_preference)applyLanguagePreference(profile.language_preference);
     else {const {error:profileError}=await supabaseClient.from("profiles").upsert({id:currentUser.id,language_preference:languagePreference},{onConflict:"id"});if(profileError)throw profileError}
     const [{data:characterRows,error:characterError},{data:storyRows,error:storyError}]=await Promise.all([
