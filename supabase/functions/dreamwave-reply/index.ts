@@ -47,7 +47,8 @@ Deno.serve(async (req: Request) => {
 
     // Verify the caller's Supabase session, even though the gateway also checks JWTs.
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    const publishableKeys = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") || "{}");
+    const anonKey = publishableKeys.default || Deno.env.get("SUPABASE_ANON_KEY");
     const groqKey = Deno.env.get("GROQ_API_KEY");
     if (!supabaseUrl || !anonKey) throw new Error("Supabase authentication is not configured for this function.");
     if (!groqKey) throw new Error("AI provider key is not configured yet. Add GROQ_API_KEY in Supabase Function Secrets.");
