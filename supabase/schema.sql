@@ -287,3 +287,8 @@ drop policy if exists "story owner manages invites" on public.story_invites;
 create policy "story owner manages invites" on public.story_invites
 for all to authenticated using (public.is_story_owner(story_id))
 with check (created_by = (select auth.uid()) and public.is_story_owner(story_id));
+
+-- Preferred language for AI roleplay replies.
+alter table public.profiles
+  add column if not exists language_preference text not null default 'hinglish'
+  check (language_preference in ('hinglish','hindi','english'));
