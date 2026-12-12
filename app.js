@@ -24,28 +24,53 @@ function renderMessages(story){
   $("#chatMessages").innerHTML=messages.length?messages.map(m=>'<div class="bubble '+(m.role==="user"?"mine":"")+'">'+escapeHtml(m.text??m.content)+'</div>').join(""):'<p class="muted small">Your story begins here. Write the first action or line of dialogue.</p>';
   $("#chatMessages").scrollTop=$("#chatMessages").scrollHeight;
 }
+const starterScenarios=[
+ {title:"✦ The Unspoken Chemistry",opening:"The evening has settled into a warm, quiet rhythm in {{setting}}. {{name}} has been trying to act perfectly casual, but every glance lingers a little longer than it should. At last, they step closer, voice softer than before. “Can I tell you something? I've been looking forward to seeing you all day.” Their expression is open, expectant, leaving the next move entirely to you."},
+ {title:"✦ The After-Hours Invitation",opening:"A message from {{name}} arrives late in the evening: “Still awake? I found a place where we can talk without the whole world interrupting.” When you arrive at {{setting}}, the atmosphere is private and charged with possibility. {{name}} greets you with a small, knowing smile. “I'm glad you came. There's something I've wanted to ask you.”"},
+ {title:"✦ A Weekend Away",opening:"The plan was supposed to be simple: a quiet weekend together in {{setting}}. But when {{name}} opens the door, dressed comfortably and wearing that unmistakable smile, the ordinary weekend suddenly feels full of possibilities. “No schedules, no interruptions,” they say, stepping aside. “Just us. What should we do first?”"}
+];
 function storyForCharacter(id){return stories.find(s=>s.characterId===id)}
-async function createStoryFor(character){
-  const story={id:crypto.randomUUID(),characterId:character.id,title:character.name+" — first chapter",messages:[],updated:new Date().toLocaleDateString(),updatedAt:Date.now()};
-  if(currentUser&&supabaseClient){
-    const {data,error}=await supabaseClient.from("stories").insert({id:story.id,owner_id:currentUser.id,character_id:character.id,title:story.title}).select().single();
-    if(error)throw error;
-    story.id=data.id;
-  }else{stories.push(story);write("dw_stories",stories)}
-  if(currentUser&&supabaseClient)stories.push(story);
-  render();return story;
+function fillStarter(text,character){return text.replaceAll("{{name}}",character.name||"They").replaceAll("{{setting}}",character.setting||"a quiet city apartment")}
+async function createStarterStory(character,scenario){
+ const opening=fillStarter(scenario.opening,character);
+ const story={id:crypto.randomUUID(),characterId:character.id,title:scenario.title,messages:[{role:"assistant",text:opening,at:Date.now()}],updated:new Date().toLocaleDateString(),updatedAt:Date.now()};
+ if(currentUser&&supabaseClient){
+  const {data,error}=await supabaseClient.from("stories").insert({id:story.id,owner_id:currentUser.id,character_id:character.id,title:story.title}).select().single();
+  if(error)throw error;
+  story.id=data.id;
+  const {error:messageError}=await supabaseClient.from("messages").insert({story_id:story.id,sender_id:currentUser.id,role:"assistant",content:opening});
+  if(messageError)throw messageError;
+ }
+ stories.unshift(story);
+ if(!currentUser||!supabaseClient)write("dw_stories",stories);
+ return story;
 }
-async function openChat(id){
-  active=characters.find(c=>c.id===id);if(!active)return;
-  let story=storyForCharacter(id);
-  if(!story){try{story=await createStoryFor(active)}catch(error){alert("Could not create your story: "+error.message);return}}
-  $("#chatName").textContent=active.name;renderMessages(story);chatDialog.showModal();
+async function ensureStarterStoriesFor(character){
+ const existing=stories.filter(s=>s.characterId===character.id);
+ const created=[];
+ for(const scenario of starterScenarios){
+  if(existing.some(s=>s.title===scenario.title))continue;
+  created.push(await createStarterStory(character,scenario));
+ }
+ render();
+ return created.length?created:stories.filter(s=>s.characterId===character.id).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+}
+async function openChat(id,storyId){
+ active=characters.find(c=>c.id===id);if(!active)return;
+ let available;
+ try{available=await ensureStarterStoriesFor(active)}catch(error){alert("Could not prepare your stories: "+error.message);return}
+ const story=(storyId&&stories.find(s=>s.id===storyId))||available[0]||storyForCharacter(id);
+ if(!story)return;
+ $("#chatName").textContent=active.name+" · "+story.title.replace(/^✦ /,"");
+ renderMessages(story);chatDialog.showModal();
 }
 $("#createBtn").onclick=()=>{if(currentUser||!supabaseClient){createDialog.showModal();return}setAuthStatus("Sign in to save characters to your account. You can also create one now and keep it on this device.");createDialog.showModal()};
 $("#characterForm").onsubmit=async e=>{
   e.preventDefault();const f=new FormData(e.currentTarget),age=Number(f.get("age"));
   if(age<18){alert("Characters must be adults aged 18 or older.");return}
-  const character={id:crypto.randomUUID(),name:f.get("name").trim(),gender:f.get("gender"),age,bio:f.get("bio").trim(),setting:f.get("setting").trim()};
+  const setting=f.get("setting").trim(),wordCount=setting?setting.split(/\s+/).filter(Boolean).length:0;
+  if(wordCount>5000){alert("Story setting can contain up to 5,000 words.");return}
+  const character={id:crypto.randomUUID(),name:f.get("name").trim(),gender:f.get("gender"),age,bio:f.get("bio").trim(),setting};
   const button=e.currentTarget.querySelector('button[type="submit"]');button.disabled=true;
   try{
     if(currentUser&&supabaseClient){
@@ -53,11 +78,12 @@ $("#characterForm").onsubmit=async e=>{
       if(error)throw error;characters.unshift({...character,id:data.id});
     }else{characters.unshift(character);write("dw_characters",characters)}
     e.currentTarget.reset();createDialog.close();render();
+    try{const starters=await ensureStarterStoriesFor(characters[0]);if(starters[0])await openChat(characters[0].id,starters[0].id)}catch(storyError){alert("Character saved, but starter stories could not be created: "+storyError.message)}
   }catch(error){alert("Could not save character: "+error.message)}
   finally{button.disabled=false}
 };
 $("#characters").onclick=e=>{const card=e.target.closest("[data-id]");if(card)openChat(card.dataset.id)};
-$("#stories").onclick=e=>{const row=e.target.closest("[data-id]");if(row){const s=stories.find(x=>x.id===row.dataset.id);if(s)openChat(s.characterId)}};
+$("#stories").onclick=e=>{const row=e.target.closest("[data-story-id]");if(row){const s=stories.find(x=>x.id===row.dataset.storyId);if(s)openChat(s.characterId,s.id)}};
 $("#closeChat").onclick=()=>chatDialog.close();
 
 async function generateCharacterReply(story,character){
@@ -198,4 +224,6 @@ async function initAuth(){
   });
 }
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+const settingField=$("#characterSetting"),settingCounter=$("#settingWordCount");
+if(settingField&&settingCounter){const updateSettingCount=()=>{const count=settingField.value.trim()?settingField.value.trim().split(/\s+/).filter(Boolean).length:0;settingCounter.textContent=count.toLocaleString()+" / 5,000 words";};settingField.addEventListener("input",updateSettingCount);updateSettingCount();}
 applyLanguagePreference(languagePreference);render();window.DreamwaveAppReady=true;initAuth();
