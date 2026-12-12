@@ -8,6 +8,7 @@ let languagePreference=localStorage.getItem("dw_language")||"hinglish";
 try{
   if(window.supabase&&window.DREAMWAVE_SUPABASE?.url&&window.DREAMWAVE_SUPABASE?.publishableKey){
     supabaseClient=window.supabase.createClient(window.DREAMWAVE_SUPABASE.url,window.DREAMWAVE_SUPABASE.publishableKey);
+    window.dreamwaveSupabase=supabaseClient;
   }
 }catch(error){console.error("Supabase setup error",error)}
 function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -131,7 +132,7 @@ $("#closeChat").onclick=()=>chatDialog.close();
 async function generateCharacterReply(story,character){
   const status=$("#aiStatus");
   try{
-    status.textContent="Waking up your local AI… The first launch downloads the model once.";
+    status.textContent="Connecting to Dreamwave AI…";
     const reply=await window.DreamwaveAI.reply({
       character,
       language:languagePreference,
@@ -146,7 +147,7 @@ async function generateCharacterReply(story,character){
       if(error){story.messages.pop();throw error;}
     }else write("dw_stories",stories);
     story.updated=new Date().toLocaleDateString();story.updatedAt=Date.now();
-    status.textContent="Local AI ready · replies are generated on this device.";
+    status.textContent="Dreamwave AI ready · your character replied.";
   }catch(error){
     status.textContent="AI couldn't reply: "+(error.message||"Unknown error")+". Your message is saved; tap send again after fixing the issue.";
     console.error("Dreamwave AI error",error);
