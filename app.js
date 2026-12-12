@@ -220,6 +220,9 @@ async function loadCloudData(){
   const localCharacters=read("dw_characters"),localStories=read("dw_stories");
   try{await migrateLocalData()}catch(migrationError){
     migrationWarning=migrationError.message||"Some older device-only stories could not be uploaded yet.";
+    if(/row-level security|permission denied/i.test(migrationWarning)){
+      migrationWarning+=" The stories INSERT permission needs repair. Run the SQL in supabase/fix-story-rls.sql from this repository in Supabase SQL Editor, then refresh.";
+    }
     console.warn("Dreamwave legacy migration deferred:",migrationError);
   }
   try{
