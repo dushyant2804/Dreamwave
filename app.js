@@ -105,6 +105,8 @@ async function openChat(id,storyId){
  const story=(storyId&&stories.find(s=>s.id===storyId))||available[0]||storyForCharacter(id);
  if(!story)return;
  $("#chatName").textContent=active.name+" · "+story.title.replace(/^✦ /,"");
+ const portrait=$("#chatPortrait");
+ if(portrait){const image=active.portrait||active.image||"";portrait.innerHTML=image?'<img src="'+escapeHtml(image)+'" alt="'+escapeHtml(active.name)+'" />':'<span>'+escapeHtml((active.name||"D").trim().charAt(0).toUpperCase())+'</span>';portrait.classList.toggle("has-image",!!image)}
  renderMessages(story);chatDialog.showModal();
 }
 $("#createBtn").onclick=()=>{if(currentUser||!supabaseClient){createDialog.showModal();return}setAuthStatus("Sign in to save characters to your account. You can also create one now and keep it on this device.");createDialog.showModal()};
