@@ -1,4 +1,4 @@
-const CACHE="dreamwave-shell-v4";
+const CACHE="dreamwave-shell-v5";
 const BASE=new URL("./",self.location.href);
 const ASSETS=["./","./index.html","./styles.css","./app.js","./ai-engine.js","./supabase-config.js","./manifest.webmanifest"];
 self.addEventListener("install",event=>{
