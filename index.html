@@ -10,10 +10,15 @@
   <title>Dreamwave</title>
 </head>
 <body>
+  <div id="startupError" role="alert" style="display:none;margin:12px;padding:12px;border:1px solid #a94d65;border-radius:10px;background:#351c29;color:#ffd7df;font:13px system-ui"></div>
+  <script>
+  window.addEventListener("error",function(e){var b=document.getElementById("startupError");if(b){b.style.display="block";b.textContent="Dreamwave startup error: "+(e.message||"Script failed to load")+" ("+(e.filename||"unknown file")+":"+e.lineno+")";}});
+  window.addEventListener("unhandledrejection",function(e){var b=document.getElementById("startupError");if(b){b.style.display="block";b.textContent="Dreamwave error: "+(e.reason&&e.reason.message?e.reason.message:String(e.reason));}});
+  </script>
   <div class="app-shell">
     <header class="topbar"><a class="brand" href="#" aria-label="Dreamwave home"><span class="brand-mark">✦</span> dreamwave</a><button class="avatar" id="profileBtn" aria-label="Account">D</button></header>
     <main>
-      <section class="welcome"><p class="eyebrow">YOUR PRIVATE STORY UNIVERSE</p><h1>Stories that<br><em>come alive.</em></h1><p class="muted">Create a character. Step into a world. See where the story takes you.</p><button class="primary" id="createBtn">＋ Create a character</button></section>
+      <section class="welcome"><p class="eyebrow">YOUR PRIVATE STORY UNIVERSE</p><h1>Stories that<br><em>come alive.</em></h1><p class="muted">Create a character. Step into a world. See where the story takes you.</p><button class="primary" id="createBtn" onclick="if(!window.DreamwaveAppReady){document.getElementById('createDialog').showModal()}">＋ Create a character</button></section>
       <section class="section"><div class="section-head"><h2>Your characters</h2><span id="characterCount" class="muted small">0 saved</span></div><div id="characters" class="character-grid"><div class="empty"><span>✧</span><p>Your next favourite character starts here.</p><small>Create one to begin your first story.</small></div></div></section>
       <section class="section"><div class="section-head"><h2>Recent stories</h2></div><div id="stories" class="story-list"><p class="muted small">Your stories will appear here.</p></div></section>
     </main>
@@ -41,7 +46,7 @@
   <dialog id="chatDialog"><section class="chat-panel"><header class="chat-head"><button class="icon-btn" id="closeChat">‹</button><div><strong id="chatName">Character</strong><small>YOUR STORY</small></div><button class="icon-btn" id="chatMenu">⋯</button></header><div id="chatMessages" class="messages"></div><form id="messageForm" class="composer"><textarea id="messageInput" rows="1" placeholder="Yahan apni story likho… / Write what happens next…" required></textarea><button class="send" aria-label="Send">➤</button></form><p id="aiStatus" class="fine chat-note" role="status">On-device AI · first launch needs a one-time model download. Replies are generated on this phone.</p></section></dialog>
   <dialog id="friendsDialog"><div class="dialog-head"><div><p class="eyebrow">PLAY TOGETHER</p><h2>Shared stories</h2></div><button class="icon-btn" id="closeFriends">×</button></div><p class="muted">Invite a friend to join a story. Real invite codes and live multiplayer will be added in a later step.</p><div class="notice">Your private chats stay private. Only stories you choose to share will be visible to invited participants.</div></dialog>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="./supabase-config.js"></script>
-  <script defer src="./ai-engine.js"></script>
-  <script defer src="./app.js"></script>
+  <script defer src="./supabase-config.js?v=4"></script>
+  <script defer src="./ai-engine.js?v=4"></script>
+  <script defer src="./app.js?v=4"></script>
 </body></html>
