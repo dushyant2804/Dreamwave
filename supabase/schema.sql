@@ -280,7 +280,7 @@ for select to authenticated using (public.is_story_member(story_id));
 drop policy if exists "story members can send messages" on public.messages;
 create policy "story members can send messages" on public.messages
 for insert to authenticated with check (
-  sender_id = (select auth.uid()) and role = 'user' and public.is_story_member(story_id)
+  sender_id = (select auth.uid()) and role in ('user','assistant') and public.is_story_member(story_id)
 );
 
 drop policy if exists "story owner manages invites" on public.story_invites;
