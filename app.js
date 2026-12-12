@@ -59,20 +59,48 @@ $("#characterForm").onsubmit=async e=>{
 $("#characters").onclick=e=>{const card=e.target.closest("[data-id]");if(card)openChat(card.dataset.id)};
 $("#stories").onclick=e=>{const row=e.target.closest("[data-id]");if(row){const s=stories.find(x=>x.id===row.dataset.id);if(s)openChat(s.characterId)}};
 $("#closeChat").onclick=()=>chatDialog.close();
+
+async function generateCharacterReply(story,character){
+  const status=$("#aiStatus");
+  try{
+    status.textContent="Waking up your local AI… The first launch downloads the model once.";
+    const reply=await window.DreamwaveAI.reply({
+      character,
+      language:languagePreference,
+      messages:(story.messages||[]).slice(-14).map(m=>({role:m.role==="assistant"?"assistant":"user",content:m.text||m.content||""})),
+      onStatus:message=>{status.textContent=message}
+    });
+    if(!reply)throw new Error("The model returned an empty reply.");
+    const assistantMessage={role:"assistant",text:reply,at:Date.now()};
+    story.messages.push(assistantMessage);
+    if(currentUser&&supabaseClient){
+      const {error}=await supabaseClient.from("messages").insert({story_id:story.id,sender_id:currentUser.id,role:"assistant",content:reply});
+      if(error){story.messages.pop();throw error;}
+    }else write("dw_stories",stories);
+    story.updated=new Date().toLocaleDateString();story.updatedAt=Date.now();
+    status.textContent="Local AI ready · replies are generated on this device.";
+  }catch(error){
+    status.textContent="AI couldn't reply: "+(error.message||"Unknown error")+". Your message is saved; tap send again after fixing the issue.";
+    console.error("Dreamwave AI error",error);
+  }
+}
+
 $("#messageForm").onsubmit=async e=>{
   e.preventDefault();const message=$("#messageInput").value.trim();if(!message||!active)return;
   const story=storyForCharacter(active.id);if(!story)return;
   const button=e.currentTarget.querySelector("button");button.disabled=true;
   try{
+    story.messages.push({role:"user",text:message,at:Date.now()});
     if(currentUser&&supabaseClient){
       const {error}=await supabaseClient.from("messages").insert({story_id:story.id,sender_id:currentUser.id,role:"user",content:message});
-      if(error)throw error;
-      const {error:updateError}=await supabaseClient.from("stories").update({updated_at:new Date().toISOString()}).eq("id",story.id);
-      if(updateError)throw updateError;
+      if(error){story.messages.pop();throw error;}
     }
-    story.messages.push({role:"user",text:message,at:Date.now()});story.updated=new Date().toLocaleDateString();story.updatedAt=Date.now();
+    story.updated=new Date().toLocaleDateString();story.updatedAt=Date.now();
     if(!currentUser)write("dw_stories",stories);
     $("#messageInput").value="";renderMessages(story);render();
+    button.disabled=true;
+    await generateCharacterReply(story,active);
+    renderMessages(story);render();
   }catch(error){alert("Message wasn't saved: "+error.message)}
   finally{button.disabled=false}
 };
