@@ -215,9 +215,13 @@ async function migrateLocalData(){
 async function loadCloudData(){
   if(!currentUser||!supabaseClient)return;
   cloudReady=false;setAuthStatus("Loading your private characters and stories…");
-  try{
-    await migrateLocalData();
-    const {data:profile}=await supabaseClient.from("profiles").select("language_preference").eq("id",currentUser.id).maybeSingle();
+  let migrationWarning="";
+  const localCharacters=read("dw_characters"),localStories=read("dw_stories");
+  try{await migrateLocalData()}catch(migrationError){
+    migrationWarning=migrationError.message||"Some older device-only stories could not be uploaded yet.";
+    console.warn("Dreamwave legacy migration deferred:",migrationError);
+  }
+  const {data:profile}=await supabaseClient.from("profiles").select("language_preference").eq("id",currentUser.id).maybeSingle();
     if(profile?.language_preference)applyLanguagePreference(profile.language_preference);
     else {const {error:profileError}=await supabaseClient.from("profiles").upsert({id:currentUser.id,language_preference:languagePreference},{onConflict:"id"});if(profileError)throw profileError}
     const [{data:characterRows,error:characterError},{data:storyRows,error:storyError}]=await Promise.all([
@@ -229,7 +233,13 @@ async function loadCloudData(){
     if(ids.length){const {data,error}=await supabaseClient.from("messages").select("*").in("story_id",ids).order("created_at",{ascending:true});if(error)throw error;messageRows=data||[]}
     characters=(characterRows||[]).map(c=>({id:c.id,name:c.name,gender:c.gender,age:c.age,bio:c.bio,setting:c.setting}));
     stories=(storyRows||[]).map(s=>({id:s.id,characterId:s.character_id,title:s.title,messages:messageRows.filter(m=>m.story_id===s.id).map(m=>({role:m.role,text:m.content,at:new Date(m.created_at).getTime()})),updated:new Date(s.updated_at).toLocaleDateString(),updatedAt:new Date(s.updated_at).getTime()}));
-    cloudReady=true;render();setAuthStatus("Signed in. Your characters and stories are saved to your account.");
+    // Keep legacy device-only items visible while their cloud upload is being repaired.
+    const knownCharacters=new Set(characters.map(c=>c.id));
+    for(const c of localCharacters)if(!knownCharacters.has(c.id)){characters.push(c);knownCharacters.add(c.id)}
+    const knownStories=new Set(stories.map(st=>st.id));
+    for(const st of localStories)if(!knownStories.has(st.id)){stories.push(st);knownStories.add(st.id)}
+    cloudReady=true;render();
+    setAuthStatus(migrationWarning?"Signed in. Older stories remain on this device but could not sync yet: "+migrationWarning:"Signed in. Your characters and stories are saved to your account.",!!migrationWarning);
   }catch(error){cloudReady=false;setAuthStatus("Cloud sync couldn't load: "+error.message,true)}
 }
 $("#profileBtn").onclick=()=>{if(!supabaseClient)setAuthStatus("Supabase could not be loaded. Check your internet connection and refresh.",true);updateAuthUI();authDialog.showModal()};
