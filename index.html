@@ -40,7 +40,7 @@
     <label>Gender<select name="gender"><option>Woman</option><option>Man</option><option>Non-binary</option><option>Genderfluid</option><option>Other</option></select></label>
     <label>Age <input name="age" type="number" min="18" max="120" value="25" required></label>
     <label>Personality and background<textarea name="bio" rows="4" maxlength="700" placeholder="Who are they? What makes them interesting?"></textarea></label>
-    <label>Story setting<input name="setting" maxlength="100" placeholder="A rainy city, a fantasy kingdom…"></label>
+    <label>Story setting<textarea name="setting" id="characterSetting" rows="7" maxlength="50000" placeholder="Describe the world, relationship, mood, backstory and the kind of adult roleplay you want…"></textarea><small class="fine" id="settingWordCount">0 / 5,000 words · Detailed story setup</small></label>
     <button class="primary full" type="submit">Create character</button><p class="fine">Characters must be fictional adults aged 18 or older.</p>
   </form></dialog>
   <dialog id="chatDialog"><section class="chat-panel"><header class="chat-head"><button class="icon-btn" id="closeChat">‹</button><div><strong id="chatName">Character</strong><small>YOUR STORY</small></div><button class="icon-btn" id="chatMenu">⋯</button></header><div id="chatMessages" class="messages"></div><form id="messageForm" class="composer"><textarea id="messageInput" rows="1" placeholder="Yahan apni story likho… / Write what happens next…" required></textarea><button class="send" aria-label="Send">➤</button></form><p id="aiStatus" class="fine chat-note" role="status">On-device AI · first launch needs a one-time model download. Replies are generated on this phone.</p></section></dialog>
@@ -48,5 +48,5 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="./supabase-config.js?v=4"></script>
   <script defer src="./ai-engine.js?v=4"></script>
-  <script defer src="./app.js?v=4"></script>
+  <script defer src="./app.js?v=5"></script>
 </body></html>
