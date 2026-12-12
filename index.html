@@ -38,9 +38,10 @@
     <label>Story setting<input name="setting" maxlength="100" placeholder="A rainy city, a fantasy kingdom…"></label>
     <button class="primary full" type="submit">Create character</button><p class="fine">Characters must be fictional adults aged 18 or older.</p>
   </form></dialog>
-  <dialog id="chatDialog"><section class="chat-panel"><header class="chat-head"><button class="icon-btn" id="closeChat">‹</button><div><strong id="chatName">Character</strong><small>YOUR STORY</small></div><button class="icon-btn" id="chatMenu">⋯</button></header><div id="chatMessages" class="messages"></div><form id="messageForm" class="composer"><textarea id="messageInput" rows="1" placeholder="Yahan apni story likho… / Write what happens next…" required></textarea><button class="send" aria-label="Send">➤</button></form><p class="fine chat-note">Your messages are saved to your account. AI-generated replies are coming later.</p></section></dialog>
+  <dialog id="chatDialog"><section class="chat-panel"><header class="chat-head"><button class="icon-btn" id="closeChat">‹</button><div><strong id="chatName">Character</strong><small>YOUR STORY</small></div><button class="icon-btn" id="chatMenu">⋯</button></header><div id="chatMessages" class="messages"></div><form id="messageForm" class="composer"><textarea id="messageInput" rows="1" placeholder="Yahan apni story likho… / Write what happens next…" required></textarea><button class="send" aria-label="Send">➤</button></form><p id="aiStatus" class="fine chat-note" role="status">On-device AI · first launch needs a one-time model download. Replies are generated on this phone.</p></section></dialog>
   <dialog id="friendsDialog"><div class="dialog-head"><div><p class="eyebrow">PLAY TOGETHER</p><h2>Shared stories</h2></div><button class="icon-btn" id="closeFriends">×</button></div><p class="muted">Invite a friend to join a story. Real invite codes and live multiplayer will be added in a later step.</p><div class="notice">Your private chats stay private. Only stories you choose to share will be visible to invited participants.</div></dialog>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/supabase-config.js"></script>
+  <script src="/ai-engine.js"></script>
   <script src="/app.js"></script>
 </body></html>
