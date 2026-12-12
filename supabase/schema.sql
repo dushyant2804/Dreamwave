@@ -228,3 +228,62 @@ grant execute on function public.redeem_story_invite(text) to authenticated;
 
 grant select, insert, update, delete on public.profiles, public.characters, public.stories,
   public.story_participants, public.messages, public.story_invites to authenticated;
+
+-- Replace cross-referencing RLS subqueries with SECURITY DEFINER helpers.
+-- This avoids recursive RLS evaluation between stories and story_participants.
+create or replace function public.is_story_owner(p_story_id uuid)
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.stories s
+    where s.id = p_story_id and s.owner_id = (select auth.uid())
+  );
+$$;
+
+create or replace function public.is_story_member(p_story_id uuid)
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select public.is_story_owner(p_story_id) or exists (
+    select 1 from public.story_participants p
+    where p.story_id = p_story_id and p.user_id = (select auth.uid())
+  );
+$$;
+
+revoke all on function public.is_story_owner(uuid) from public;
+revoke all on function public.is_story_member(uuid) from public;
+grant execute on function public.is_story_owner(uuid) to authenticated;
+grant execute on function public.is_story_member(uuid) to authenticated;
+
+drop policy if exists "story members can read" on public.stories;
+create policy "story members can read" on public.stories
+for select to authenticated using (public.is_story_member(id));
+
+drop policy if exists "members can view membership" on public.story_participants;
+create policy "members can view membership" on public.story_participants
+for select to authenticated using (
+  user_id = (select auth.uid()) or public.is_story_owner(story_id)
+);
+
+drop policy if exists "owner manages participants" on public.story_participants;
+create policy "owner manages participants" on public.story_participants
+for all to authenticated using (public.is_story_owner(story_id))
+with check (public.is_story_owner(story_id));
+
+drop policy if exists "story members can read messages" on public.messages;
+create policy "story members can read messages" on public.messages
+for select to authenticated using (public.is_story_member(story_id));
+
+drop policy if exists "story members can send messages" on public.messages;
+create policy "story members can send messages" on public.messages
+for insert to authenticated with check (
+  sender_id = (select auth.uid()) and role = 'user' and public.is_story_member(story_id)
+);
+
+drop policy if exists "story owner manages invites" on public.story_invites;
+create policy "story owner manages invites" on public.story_invites
+for all to authenticated using (public.is_story_owner(story_id))
+with check (created_by = (select auth.uid()) and public.is_story_owner(story_id));
