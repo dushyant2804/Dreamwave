@@ -18,7 +18,7 @@ $("#languagePreference").addEventListener("change",async e=>{applyLanguagePrefer
 function render(){
   renderStoryLibrary();
   $("#characterCount").textContent=characters.length+" saved";
-  $("#characters").innerHTML=characters.length?characters.map(c=>'<article class="character-card" data-id="'+c.id+'"><div class="orb">✧</div><h3>'+escapeHtml(c.name)+'</h3><p>'+escapeHtml(c.gender)+' · '+c.age+'</p><p>'+escapeHtml(c.setting||c.bio||"A new story awaits")+'</p></article>').join(""):'<div class="empty"><span>✧</span><p>Your next favourite character starts here.</p><small>Create one to begin your first story.</small></div>';
+  $("#characters").innerHTML=characters.length?characters.map(c=>'<article class="character-card" data-id="'+c.id+'"><div class="character-art"><span class="character-initial">'+escapeHtml((c.name||"D").trim().charAt(0).toUpperCase())+'</span><span class="art-orbit orbit-one"></span><span class="art-orbit orbit-two"></span><span class="art-caption">DREAMWAVE CHARACTER</span></div><div class="character-card-copy"><h3>'+escapeHtml(c.name)+'</h3><p>'+escapeHtml(c.gender)+' · '+c.age+'</p><p>'+escapeHtml(c.setting||c.bio||"A new story awaits")+'</p><span class="card-open">Open story →</span></div></article>').join(""):'<div class="empty"><span>✧</span><p>Your next favourite character starts here.</p><small>Create one to begin your first story.</small></div>';
   $("#stories").innerHTML=stories.length?stories.slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).map(s=>'<div class="story-row" data-story-id="'+s.id+'"><strong>'+escapeHtml(s.title)+'</strong><p class="muted small">'+escapeHtml(characters.find(c=>c.id===s.characterId)?.name||"Character")+' · '+(s.messages||[]).length+' messages · '+escapeHtml(s.updated||"")+'</p></div>').join(""):'<p class="muted small">Your stories will appear here.</p>';
 }
 function renderMessages(story){
@@ -54,7 +54,7 @@ function renderStoryLibrary(){
  const tabs=$("#storyCategories"),grid=$("#storyLibrary");if(!tabs||!grid)return;
  tabs.innerHTML=storyCategories.map(c=>'<button class="category-chip '+(activeCategory===c?"selected":"")+'" data-category="'+escapeHtml(c)+'">'+escapeHtml(c)+'</button>').join("");
  const items=storyLibrary.filter(s=>activeCategory==="All"||s.category===activeCategory);
- grid.innerHTML=items.map(s=>'<article class="library-card" data-library-id="'+s.id+'"><div class="library-art"><span>✦</span><small>'+escapeHtml(s.category)+'</small></div><div class="library-copy"><p class="library-tag">'+escapeHtml(s.tag)+'</p><h3>'+escapeHtml(s.title)+'</h3><p>'+escapeHtml(s.opening.slice(0,145))+'…</p><button class="start-story" data-start-story="'+s.id+'">Start story <span>→</span></button></div></article>').join("");
+  grid.innerHTML=items.map(s=>'<article class="library-card" data-library-id="'+s.id+'"><div class="library-art cover-'+s.category.toLowerCase().replace(/[^a-z0-9]+/g,"-")+'"><span class="cover-monogram">'+escapeHtml(s.character.split(/\s+/).map(part=>part[0]).join("").slice(0,2).toUpperCase())+'</span><span class="cover-glow"></span><small>'+escapeHtml(s.category)+'</small><span class="cover-kicker">A DREAMWAVE STORY</span></div><div class="library-copy"><p class="library-tag">'+escapeHtml(s.tag)+'</p><h3>'+escapeHtml(s.title)+'</h3><p>'+escapeHtml(s.opening.slice(0,145))+'…</p><button class="start-story" data-start-story="'+s.id+'">Start story <span>→</span></button></div></article>').join("");
 }
 $("#storyCategories").addEventListener("click",e=>{const b=e.target.closest("[data-category]");if(b){activeCategory=b.dataset.category;renderStoryLibrary()}});
 $("#storyLibrary").addEventListener("click",e=>{const b=e.target.closest("[data-start-story]");if(b)startLibraryStory(b.dataset.startStory)});
@@ -103,6 +103,7 @@ async function openChat(id,storyId){
  let available;
  try{available=await ensureStarterStoriesFor(active)}catch(error){alert("Could not prepare your stories: "+error.message);return}
  const story=(storyId&&stories.find(s=>s.id===storyId))||available[0]||storyForCharacter(id);
+  activeStory=story;
  if(!story)return;
  $("#chatName").textContent=active.name+" · "+story.title.replace(/^✦ /,"");
  const portrait=$("#chatPortrait");
