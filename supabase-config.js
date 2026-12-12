@@ -2,5 +2,5 @@
 // Keep Row Level Security enabled on every table.
 window.DREAMWAVE_SUPABASE = {
   url: "https://hsljmnptdprsdkwmoudh.supabase.co",
-  publishableKey: "sb_publishable_XxWzUomv71BqCq71Lz-Kffw_SeyB7sTE"
+  publishableKey: "sb_publishable_XxWzUomv71bCq71Lz-Kffw_SeyB7sTE"
 };
