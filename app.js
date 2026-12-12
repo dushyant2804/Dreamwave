@@ -156,11 +156,10 @@ async function initAuth(){
   const {data,error}=await supabaseClient.auth.getSession();if(error){setAuthStatus(error.message,true);return}
   currentUser=data.session?.user||null;
   if(currentUser)await loadCloudData();else{authNotice="Sign in to sync your characters and stories across devices.";updateAuthUI()}
-  supabaseClient.auth.onAuthStateChange((event,session)=>{
-    if(event==="SIGNED_OUT"){currentUser=null;characters=[];stories=[];render();updateAuthUI();return}
-    if(session?.user&&(!currentUser||currentUser.id!==session.user.id)){
-      currentUser=session.user;Promise.resolve().then(loadCloudData).then(updateAuthUI).catch(error=>setAuthStatus(error.message,true));
-    }
+  // Sign-in and initial session loading are handled by the form/init flow above.
+  // The listener only clears the UI on an externally-triggered sign-out.
+  supabaseClient.auth.onAuthStateChange((event)=>{
+    if(event==="SIGNED_OUT"){currentUser=null;cloudReady=false;characters=[];stories=[];active=null;render();updateAuthUI()}
   });
 }
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
