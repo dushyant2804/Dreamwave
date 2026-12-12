@@ -92,8 +92,9 @@ function updateAuthUI(){
   $("#authStatus").textContent=authNotice||(signedIn?"Your account is connected.":"Your account keeps your stories private and available across devices.");
 }
 async function migrateLocalData(){
-  const marker="dw_migrated_"+currentUser.id;
-  if(localStorage.getItem(marker)==="yes")return;
+  // Legacy device-only data is migrated once, into the first account that signs in.
+  // This prevents cached data from one account being copied into another.
+  if(localStorage.getItem("dw_legacy_data_migrated")==="yes")return;
   const localCharacters=read("dw_characters"),localStories=read("dw_stories");
   if(localCharacters.length){
     const rows=localCharacters.map(c=>({id:c.id,owner_id:currentUser.id,name:c.name,gender:c.gender,age:c.age,bio:c.bio||"",setting:c.setting||""}));
@@ -105,7 +106,8 @@ async function migrateLocalData(){
     const messageRows=localStories.flatMap(s=>(s.messages||[]).filter(m=>m.role==="user").map(m=>({story_id:s.id,sender_id:currentUser.id,role:"user",content:m.text||m.content||""}))).filter(m=>m.content);
     if(messageRows.length){const {error:messageError}=await supabaseClient.from("messages").insert(messageRows);if(messageError)throw messageError}
   }
-  localStorage.setItem(marker,"yes");
+  localStorage.setItem("dw_legacy_data_migrated","yes");
+  localStorage.removeItem("dw_characters");localStorage.removeItem("dw_stories");
 }
 async function loadCloudData(){
   if(!currentUser||!supabaseClient)return;
@@ -147,7 +149,7 @@ $("#authForm").onsubmit=async e=>{
 $("#signOutBtn").onclick=async()=>{
   if(!supabaseClient)return;
   const {error}=await supabaseClient.auth.signOut();if(error){setAuthStatus(error.message,true);return}
-  currentUser=null;cloudReady=false;characters=[];stories=[];active=null;authMode="login";authNotice="You've signed out. Your cloud data remains safely in your account.";render();updateAuthUI();
+  currentUser=null;cloudReady=false;characters=[];stories=[];active=null;localStorage.removeItem("dw_characters");localStorage.removeItem("dw_stories");authMode="login";authNotice="You've signed out. Your cloud data remains safely in your account.";render();updateAuthUI();
 };
 async function initAuth(){
   if(!supabaseClient){$("#profileBtn").title="Account setup unavailable";return}
