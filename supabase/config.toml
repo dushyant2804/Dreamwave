@@ -1,0 +1,4 @@
+[functions.dreamwave-reply]
+# Supabase's legacy gateway JWT check may reject newer publishable-key projects.
+# The function itself validates the user's Bearer session against Supabase Auth.
+verify_jwt = false
