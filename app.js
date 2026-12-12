@@ -240,7 +240,7 @@ $("#authForm").onsubmit=async e=>{
   try{
     if(authMode==="signup"){
       const displayName=$("#displayName").value.trim();
-      const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{display_name:displayName}}});if(error)throw error;
+      const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{display_name:displayName},emailRedirectTo:"https://dushyant2804.github.io/Dreamwave/"}});if(error)throw error;
       if(data.session){currentUser=data.user;await loadCloudData();authNotice="Your account is created and you're signed in."}
       else{authMode="login";authNotice="Account created! Check your inbox for the verification email, then return here and sign in."}
     }else{
