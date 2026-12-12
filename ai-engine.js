@@ -1,6 +1,6 @@
 /* Dreamwave local AI engine. No API key and no paid inference service. */
 (function(){
-  const MODEL_ID="Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
+  const MODEL_ID="Qwen2.5-0.5B-Instruct-q4f16_1-MLC";
   let enginePromise=null;
   async function getEngine(onStatus){
     if(!("gpu" in navigator)) throw new Error("This browser does not expose WebGPU. Open Dreamwave in an up-to-date Chrome browser on a compatible device.");
