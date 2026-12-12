@@ -3,95 +3,163 @@ const read=k=>{try{return JSON.parse(localStorage.getItem(k)||"[]")}catch{return
 const write=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 let characters=read("dw_characters"),stories=read("dw_stories"),active=null;
 const createDialog=$("#createDialog"),chatDialog=$("#chatDialog"),authDialog=$("#authDialog");
-let authMode="signup",currentUser=null;
-let supabaseClient=null;
+let authMode="signup",currentUser=null,supabaseClient=null,cloudReady=false,authNotice="";
 try{
   if(window.supabase&&window.DREAMWAVE_SUPABASE?.url&&window.DREAMWAVE_SUPABASE?.publishableKey){
     supabaseClient=window.supabase.createClient(window.DREAMWAVE_SUPABASE.url,window.DREAMWAVE_SUPABASE.publishableKey);
   }
 }catch(error){console.error("Supabase setup error",error)}
 function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function setAuthStatus(message,isError=false){authNotice=message;const el=$("#authStatus");el.textContent=message;el.classList.toggle("error",isError)}
 function render(){
   $("#characterCount").textContent=characters.length+" saved";
   $("#characters").innerHTML=characters.length?characters.map(c=>'<article class="character-card" data-id="'+c.id+'"><div class="orb">✧</div><h3>'+escapeHtml(c.name)+'</h3><p>'+escapeHtml(c.gender)+' · '+c.age+'</p><p>'+escapeHtml(c.setting||c.bio||"A new story awaits")+'</p></article>').join(""):'<div class="empty"><span>✧</span><p>Your next favourite character starts here.</p><small>Create one to begin your first story.</small></div>';
-  $("#stories").innerHTML=stories.length?stories.slice().reverse().map(s=>'<div class="story-row" data-id="'+s.id+'"><strong>'+escapeHtml(s.title)+'</strong><p class="muted small">'+s.messages.length+' messages · '+escapeHtml(s.updated)+'</p></div>').join(""):'<p class="muted small">Your stories will appear here.</p>';
+  $("#stories").innerHTML=stories.length?stories.slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).map(s=>'<div class="story-row" data-id="'+s.id+'"><strong>'+escapeHtml(s.title)+'</strong><p class="muted small">'+(s.messages||[]).length+' messages · '+escapeHtml(s.updated||"")+'</p></div>').join(""):'<p class="muted small">Your stories will appear here.</p>';
 }
 function renderMessages(story){
-  $("#chatMessages").innerHTML=story.messages.length?story.messages.map(m=>'<div class="bubble '+(m.role==="user"?"mine":"")+'">'+escapeHtml(m.text)+'</div>').join(""):'<p class="muted small">Your story begins here. Write the first action or line of dialogue.</p>';
+  const messages=story.messages||[];
+  $("#chatMessages").innerHTML=messages.length?messages.map(m=>'<div class="bubble '+(m.role==="user"?"mine":"")+'">'+escapeHtml(m.text??m.content)+'</div>').join(""):'<p class="muted small">Your story begins here. Write the first action or line of dialogue.</p>';
   $("#chatMessages").scrollTop=$("#chatMessages").scrollHeight;
 }
-function openChat(id){
+function storyForCharacter(id){return stories.find(s=>s.characterId===id)}
+async function createStoryFor(character){
+  const story={id:crypto.randomUUID(),characterId:character.id,title:character.name+" — first chapter",messages:[],updated:new Date().toLocaleDateString(),updatedAt:Date.now()};
+  if(currentUser&&supabaseClient){
+    const {data,error}=await supabaseClient.from("stories").insert({id:story.id,owner_id:currentUser.id,character_id:character.id,title:story.title}).select().single();
+    if(error)throw error;
+    story.id=data.id;
+  }else{stories.push(story);write("dw_stories",stories)}
+  if(currentUser&&supabaseClient)stories.push(story);
+  render();return story;
+}
+async function openChat(id){
   active=characters.find(c=>c.id===id);if(!active)return;
-  let story=stories.find(s=>s.characterId===id);
-  if(!story){story={id:crypto.randomUUID(),characterId:id,title:active.name+" — first chapter",messages:[],updated:new Date().toLocaleDateString()};stories.push(story);write("dw_stories",stories)}
+  let story=storyForCharacter(id);
+  if(!story){try{story=await createStoryFor(active)}catch(error){alert("Could not create your story: "+error.message);return}}
   $("#chatName").textContent=active.name;renderMessages(story);chatDialog.showModal();
 }
-$("#createBtn").onclick=()=>createDialog.showModal();
-$("#characterForm").onsubmit=e=>{
+$("#createBtn").onclick=()=>{if(currentUser||!supabaseClient){createDialog.showModal();return}setAuthStatus("Sign in to save characters to your account. You can also create one now and keep it on this device.");createDialog.showModal()};
+$("#characterForm").onsubmit=async e=>{
   e.preventDefault();const f=new FormData(e.currentTarget),age=Number(f.get("age"));
   if(age<18){alert("Characters must be adults aged 18 or older.");return}
-  characters.push({id:crypto.randomUUID(),name:f.get("name").trim(),gender:f.get("gender"),age,bio:f.get("bio").trim(),setting:f.get("setting").trim()});
-  write("dw_characters",characters);e.currentTarget.reset();createDialog.close();render();
+  const character={id:crypto.randomUUID(),name:f.get("name").trim(),gender:f.get("gender"),age,bio:f.get("bio").trim(),setting:f.get("setting").trim()};
+  const button=e.currentTarget.querySelector('button[type="submit"]');button.disabled=true;
+  try{
+    if(currentUser&&supabaseClient){
+      const {data,error}=await supabaseClient.from("characters").insert({...character,owner_id:currentUser.id}).select().single();
+      if(error)throw error;characters.unshift({...character,id:data.id});
+    }else{characters.unshift(character);write("dw_characters",characters)}
+    e.currentTarget.reset();createDialog.close();render();
+  }catch(error){alert("Could not save character: "+error.message)}
+  finally{button.disabled=false}
 };
 $("#characters").onclick=e=>{const card=e.target.closest("[data-id]");if(card)openChat(card.dataset.id)};
 $("#stories").onclick=e=>{const row=e.target.closest("[data-id]");if(row){const s=stories.find(x=>x.id===row.dataset.id);if(s)openChat(s.characterId)}};
 $("#closeChat").onclick=()=>chatDialog.close();
-$("#messageForm").onsubmit=e=>{
+$("#messageForm").onsubmit=async e=>{
   e.preventDefault();const message=$("#messageInput").value.trim();if(!message||!active)return;
-  const story=stories.find(x=>x.characterId===active.id);
-  story.messages.push({role:"user",text:message,at:Date.now()});story.updated=new Date().toLocaleDateString();
-  write("dw_stories",stories);$("#messageInput").value="";renderMessages(story);render();
+  const story=storyForCharacter(active.id);if(!story)return;
+  const button=e.currentTarget.querySelector("button");button.disabled=true;
+  try{
+    if(currentUser&&supabaseClient){
+      const {error}=await supabaseClient.from("messages").insert({story_id:story.id,sender_id:currentUser.id,role:"user",content:message});
+      if(error)throw error;
+      const {error:updateError}=await supabaseClient.from("stories").update({updated_at:new Date().toISOString()}).eq("id",story.id);
+      if(updateError)throw updateError;
+    }
+    story.messages.push({role:"user",text:message,at:Date.now()});story.updated=new Date().toLocaleDateString();story.updatedAt=Date.now();
+    if(!currentUser)write("dw_stories",stories);
+    $("#messageInput").value="";renderMessages(story);render();
+  }catch(error){alert("Message wasn't saved: "+error.message)}
+  finally{button.disabled=false}
 };
 $("#friendsBtn").onclick=()=>$("#friendsDialog").showModal();
 $("#closeFriends").onclick=()=>$("#friendsDialog").close();
 
-function setAuthStatus(message,isError=false){const el=$("#authStatus");el.textContent=message;el.classList.toggle("error",isError)}
 function updateAuthUI(){
   const signedIn=!!currentUser;
   $("#profileBtn").textContent=signedIn?(currentUser.user_metadata?.display_name||currentUser.email||"D").trim().charAt(0).toUpperCase():"D";
   $("#profileBtn").title=signedIn?(currentUser.email||"Account"):"Sign in";
   $("#authTitle").textContent=signedIn?"Your account":(authMode==="signup"?"Create your account":"Welcome back");
   $("#displayNameLabel").classList.toggle("hidden",authMode!=="signup"||signedIn);
-  $("#authSubmit").classList.toggle("hidden",signedIn);
-  $("#authSwitch").classList.toggle("hidden",signedIn);
+  $("#authSubmit").classList.toggle("hidden",signedIn);$("#authSwitch").classList.toggle("hidden",signedIn);
   $("#signOutBtn").classList.toggle("hidden",!signedIn);
   $("#authSwitch").textContent=authMode==="signup"?"Already have an account? Sign in":"New to Dreamwave? Create an account";
   $("#authSubmit").textContent=authMode==="signup"?"Create account":"Sign in";
   $("#authEmail").disabled=signedIn;$("#authPassword").classList.toggle("hidden",signedIn);
-  if(signedIn){$("#authEmail").value=currentUser.email||"";$("#authPassword").value="";setAuthStatus("Signed in as "+(currentUser.email||"your account")+". Your account is ready.");}
-  else{$("#authEmail").disabled=false;setAuthStatus(authMode==="signup"?"Create an account with your email. We'll send a verification link before your first sign-in.":"Sign in with your verified email and password.");}
+  $("#authPassword").closest("label").classList.toggle("hidden",signedIn);
+  if(signedIn){$("#authEmail").value=currentUser.email||"";$("#authPassword").value="";}
+  $("#authStatus").textContent=authNotice||(signedIn?"Your account is connected.":"Your account keeps your stories private and available across devices.");
 }
-$("#profileBtn").onclick=()=>{if(!supabaseClient){setAuthStatus("Supabase could not be loaded. Check your internet connection and refresh.",true)}updateAuthUI();authDialog.showModal()};
+async function migrateLocalData(){
+  const marker="dw_migrated_"+currentUser.id;
+  if(localStorage.getItem(marker)==="yes")return;
+  const localCharacters=read("dw_characters"),localStories=read("dw_stories");
+  if(localCharacters.length){
+    const rows=localCharacters.map(c=>({id:c.id,owner_id:currentUser.id,name:c.name,gender:c.gender,age:c.age,bio:c.bio||"",setting:c.setting||""}));
+    const {error}=await supabaseClient.from("characters").upsert(rows,{onConflict:"id",ignoreDuplicates:true});if(error)throw error;
+  }
+  if(localStories.length){
+    const rows=localStories.map(s=>({id:s.id,owner_id:currentUser.id,character_id:s.characterId,title:s.title||"Untitled story"}));
+    const {error}=await supabaseClient.from("stories").upsert(rows,{onConflict:"id",ignoreDuplicates:true});if(error)throw error;
+    const messageRows=localStories.flatMap(s=>(s.messages||[]).filter(m=>m.role==="user").map(m=>({story_id:s.id,sender_id:currentUser.id,role:"user",content:m.text||m.content||""}))).filter(m=>m.content);
+    if(messageRows.length){const {error:messageError}=await supabaseClient.from("messages").insert(messageRows);if(messageError)throw messageError}
+  }
+  localStorage.setItem(marker,"yes");
+}
+async function loadCloudData(){
+  if(!currentUser||!supabaseClient)return;
+  cloudReady=false;setAuthStatus("Loading your private characters and stories…");
+  try{
+    await migrateLocalData();
+    const [{data:characterRows,error:characterError},{data:storyRows,error:storyError}]=await Promise.all([
+      supabaseClient.from("characters").select("*").order("created_at",{ascending:false}),
+      supabaseClient.from("stories").select("*").order("updated_at",{ascending:false})
+    ]);
+    if(characterError)throw characterError;if(storyError)throw storyError;
+    const ids=(storyRows||[]).map(s=>s.id);let messageRows=[];
+    if(ids.length){const {data,error}=await supabaseClient.from("messages").select("*").in("story_id",ids).order("created_at",{ascending:true});if(error)throw error;messageRows=data||[]}
+    characters=(characterRows||[]).map(c=>({id:c.id,name:c.name,gender:c.gender,age:c.age,bio:c.bio,setting:c.setting}));
+    stories=(storyRows||[]).map(s=>({id:s.id,characterId:s.character_id,title:s.title,messages:messageRows.filter(m=>m.story_id===s.id).map(m=>({role:m.role,text:m.content,at:new Date(m.created_at).getTime()})),updated:new Date(s.updated_at).toLocaleDateString(),updatedAt:new Date(s.updated_at).getTime()}));
+    cloudReady=true;render();setAuthStatus("Signed in. Your characters and stories are saved to your account.");
+  }catch(error){cloudReady=false;setAuthStatus("Cloud sync couldn't load: "+error.message,true)}
+}
+$("#profileBtn").onclick=()=>{if(!supabaseClient)setAuthStatus("Supabase could not be loaded. Check your internet connection and refresh.",true);updateAuthUI();authDialog.showModal()};
 $("#closeAuth").onclick=()=>authDialog.close();
-$("#authSwitch").onclick=()=>{authMode=authMode==="signup"?"login":"signup";$("#authPassword").value="";updateAuthUI()};
+$("#authSwitch").onclick=()=>{authMode=authMode==="signup"?"login":"signup";$("#authPassword").value="";authNotice="";updateAuthUI()};
 $("#authForm").onsubmit=async e=>{
   e.preventDefault();if(!supabaseClient){setAuthStatus("Connection unavailable. Refresh the page and try again.",true);return}
-  const email=$("#authEmail").value.trim(),password=$("#authPassword").value;
-  const button=$("#authSubmit");button.disabled=true;button.textContent="Please wait…";
+  const email=$("#authEmail").value.trim(),password=$("#authPassword").value,button=$("#authSubmit");
+  button.disabled=true;button.textContent="Please wait…";
   try{
     if(authMode==="signup"){
       const displayName=$("#displayName").value.trim();
-      const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{display_name:displayName}}});
-      if(error)throw error;
-      if(data.session){currentUser=data.user;updateAuthUI();setAuthStatus("Your account is created and you're signed in.");}
-      else{setAuthStatus("Account created! Check your inbox for the verification email, then return here and sign in.");authMode="login";updateAuthUI();}
+      const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{display_name:displayName}}});if(error)throw error;
+      if(data.session){currentUser=data.user;await loadCloudData();authNotice="Your account is created and you're signed in."}
+      else{authMode="login";authNotice="Account created! Check your inbox for the verification email, then return here and sign in."}
     }else{
-      const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
-      if(error)throw error;currentUser=data.user;updateAuthUI();setAuthStatus("You're signed in. Welcome to Dreamwave!");
+      const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});if(error)throw error;
+      currentUser=data.user;await loadCloudData();
     }
   }catch(error){setAuthStatus(error.message||"Something went wrong. Please try again.",true)}
-  finally{button.disabled=false;updateAuthUI()}
+  finally{button.disabled=false;updateAuthUI();if(authNotice)$("#authStatus").textContent=authNotice}
 };
 $("#signOutBtn").onclick=async()=>{
   if(!supabaseClient)return;
-  const {error}=await supabaseClient.auth.signOut();
-  if(error){setAuthStatus(error.message,true);return}
-  currentUser=null;authMode="login";updateAuthUI();setAuthStatus("You've signed out.");
+  const {error}=await supabaseClient.auth.signOut();if(error){setAuthStatus(error.message,true);return}
+  currentUser=null;cloudReady=false;characters=[];stories=[];active=null;authMode="login";authNotice="You've signed out. Your cloud data remains safely in your account.";render();updateAuthUI();
 };
 async function initAuth(){
   if(!supabaseClient){$("#profileBtn").title="Account setup unavailable";return}
-  const {data}=await supabaseClient.auth.getSession();currentUser=data.session?.user||null;updateAuthUI();
-  supabaseClient.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;updateAuthUI()});
+  const {data,error}=await supabaseClient.auth.getSession();if(error){setAuthStatus(error.message,true);return}
+  currentUser=data.session?.user||null;
+  if(currentUser)await loadCloudData();else{authNotice="Sign in to sync your characters and stories across devices.";updateAuthUI()}
+  supabaseClient.auth.onAuthStateChange((event,session)=>{
+    if(event==="SIGNED_OUT"){currentUser=null;characters=[];stories=[];render();updateAuthUI();return}
+    if(session?.user&&(!currentUser||currentUser.id!==session.user.id)){
+      currentUser=session.user;Promise.resolve().then(loadCloudData).then(updateAuthUI).catch(error=>setAuthStatus(error.message,true));
+    }
+  });
 }
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
 render();initAuth();
