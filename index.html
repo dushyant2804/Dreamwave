@@ -18,11 +18,11 @@
   <div class="app-shell">
     <header class="topbar"><a class="brand" href="#" aria-label="Dreamwave home"><span class="brand-mark">✦</span> dreamwave</a><button class="avatar" id="profileBtn" aria-label="Account">D</button></header>
     <main>
-      <section class="welcome"><p class="eyebrow">YOUR PRIVATE STORY UNIVERSE</p><h1>Stories that<br><em>come alive.</em></h1><p class="muted">Create a character. Step into a world. See where the story takes you.</p><button class="primary" id="createBtn" onclick="if(!window.DreamwaveAppReady){document.getElementById('createDialog').showModal()}">＋ Create a character</button></section>
-      <section class="section"><div class="section-head"><h2>Your characters</h2><span id="characterCount" class="muted small">0 saved</span></div><div id="characters" class="character-grid"><div class="empty"><span>✧</span><p>Your next favourite character starts here.</p><small>Create one to begin your first story.</small></div></div></section>
+      <section class="welcome"><p class="eyebrow">YOUR PRIVATE STORY UNIVERSE</p><h1>Stories that<br><em>come alive.</em></h1><p class="muted">Everyday encounters. Complicated chemistry. Stories shaped by you.</p><button class="primary" id="createBtn" onclick="if(!window.DreamwaveAppReady){document.getElementById('createDialog').showModal()}">＋ Create a character</button></section>
+      <section class="section explore-section" id="explore"><div class="section-head"><div><p class="eyebrow">FIND YOUR NEXT STORY</p><h2>Explore stories</h2></div><button class="text-action" id="customStoryBtn">＋ Custom story</button></div><div class="category-tabs" id="storyCategories"></div><div id="storyLibrary" class="story-library"></div></section><section class="section"><div class="section-head"><h2>Your characters</h2><span id="characterCount" class="muted small">0 saved</span></div><div id="characters" class="character-grid"><div class="empty"><span>✧</span><p>Your next favourite character starts here.</p><small>Create one to begin your first story.</small></div></div></section>
       <section class="section"><div class="section-head"><h2>Recent stories</h2></div><div id="stories" class="story-list"><p class="muted small">Your stories will appear here.</p></div></section>
     </main>
-    <nav class="bottom-nav"><a class="active" href="#"><span>⌂</span>Home</a><a href="#characters"><span>✧</span>Discover</a><a href="#stories"><span>▤</span>Stories</a><button id="friendsBtn"><span>♧</span>Friends</button></nav>
+    <nav class="bottom-nav"><a class="active" href="#"><span>⌂</span>Home</a><a href="#explore"><span>✧</span>Explore</a><a href="#stories"><span>▤</span>Stories</a><button id="friendsBtn"><span>♧</span>Friends</button></nav>
   </div>
   <dialog id="authDialog"><form id="authForm"><div class="dialog-head"><div><p class="eyebrow">YOUR DREAMWAVE ACCOUNT</p><h2 id="authTitle">Create your account</h2></div><button class="icon-btn" type="button" id="closeAuth" aria-label="Close">×</button></div>
     <div id="authStatus" class="auth-status" role="status">Your account keeps your stories private and available across devices.</div>
@@ -47,6 +47,6 @@
   <dialog id="friendsDialog"><div class="dialog-head"><div><p class="eyebrow">PLAY TOGETHER</p><h2>Shared stories</h2></div><button class="icon-btn" id="closeFriends">×</button></div><p class="muted">Invite a friend to join a story. Real invite codes and live multiplayer will be added in a later step.</p><div class="notice">Your private chats stay private. Only stories you choose to share will be visible to invited participants.</div></dialog>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="./supabase-config.js?v=4"></script>
-  <script defer src="./ai-engine.js?v=4"></script>
-  <script defer src="./app.js?v=5"></script>
+  <script defer src="./ai-engine.js?v=5"></script>
+  <script defer src="./app.js?v=6"></script>
 </body></html>
