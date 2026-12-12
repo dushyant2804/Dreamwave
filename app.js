@@ -4,6 +4,7 @@ const write=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 let characters=read("dw_characters"),stories=read("dw_stories"),active=null;
 const createDialog=$("#createDialog"),chatDialog=$("#chatDialog"),authDialog=$("#authDialog");
 let authMode="signup",currentUser=null,supabaseClient=null,cloudReady=false,authNotice="";
+let languagePreference=localStorage.getItem("dw_language")||"hinglish";
 try{
   if(window.supabase&&window.DREAMWAVE_SUPABASE?.url&&window.DREAMWAVE_SUPABASE?.publishableKey){
     supabaseClient=window.supabase.createClient(window.DREAMWAVE_SUPABASE.url,window.DREAMWAVE_SUPABASE.publishableKey);
@@ -11,6 +12,8 @@ try{
 }catch(error){console.error("Supabase setup error",error)}
 function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function setAuthStatus(message,isError=false){authNotice=message;const el=$("#authStatus");el.textContent=message;el.classList.toggle("error",isError)}
+function applyLanguagePreference(value){languagePreference=["hinglish","hindi","english"].includes(value)?value:"hinglish";localStorage.setItem("dw_language",languagePreference);const control=$("#languagePreference");if(control)control.value=languagePreference;}
+$("#languagePreference").addEventListener("change",async e=>{applyLanguagePreference(e.target.value);if(currentUser&&supabaseClient){const {error}=await supabaseClient.from("profiles").upsert({id:currentUser.id,language_preference:languagePreference},{onConflict:"id"});if(error)setAuthStatus("Language saved on this device, but cloud save failed: "+error.message,true);else setAuthStatus("Language preference saved to your account.")}});
 function render(){
   $("#characterCount").textContent=characters.length+" saved";
   $("#characters").innerHTML=characters.length?characters.map(c=>'<article class="character-card" data-id="'+c.id+'"><div class="orb">✧</div><h3>'+escapeHtml(c.name)+'</h3><p>'+escapeHtml(c.gender)+' · '+c.age+'</p><p>'+escapeHtml(c.setting||c.bio||"A new story awaits")+'</p></article>').join(""):'<div class="empty"><span>✧</span><p>Your next favourite character starts here.</p><small>Create one to begin your first story.</small></div>';
@@ -89,6 +92,7 @@ function updateAuthUI(){
   $("#authEmail").disabled=signedIn;$("#authPassword").classList.toggle("hidden",signedIn);
   $("#authPassword").closest("label").classList.toggle("hidden",signedIn);
   if(signedIn){$("#authEmail").value=currentUser.email||"";$("#authPassword").value="";}
+  applyLanguagePreference(languagePreference);
   $("#authStatus").textContent=authNotice||(signedIn?"Your account is connected.":"Your account keeps your stories private and available across devices.");
 }
 async function migrateLocalData(){
@@ -114,6 +118,9 @@ async function loadCloudData(){
   cloudReady=false;setAuthStatus("Loading your private characters and stories…");
   try{
     await migrateLocalData();
+    const {data:profile}=await supabaseClient.from("profiles").select("language_preference").eq("id",currentUser.id).maybeSingle();
+    if(profile?.language_preference)applyLanguagePreference(profile.language_preference);
+    else {const {error:profileError}=await supabaseClient.from("profiles").upsert({id:currentUser.id,language_preference:languagePreference},{onConflict:"id"});if(profileError)throw profileError}
     const [{data:characterRows,error:characterError},{data:storyRows,error:storyError}]=await Promise.all([
       supabaseClient.from("characters").select("*").order("created_at",{ascending:false}),
       supabaseClient.from("stories").select("*").order("updated_at",{ascending:false})
@@ -163,4 +170,4 @@ async function initAuth(){
   });
 }
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
-render();initAuth();
+applyLanguagePreference(languagePreference);render();initAuth();
