@@ -15,7 +15,7 @@
     }
 
     onStatus("Connecting to the Dreamwave AI server…");
-    const endpoint=config.url.replace(/\/$/,"")+"/functions/v1/dreamwave-reply";
+    const endpoint=config.url.replace(/\/$/,"")+"/functions/v1/smart-worker";
     let response;
     try{
       response=await fetch(endpoint,{
@@ -28,7 +28,7 @@
         body:JSON.stringify({character,language,messages})
       });
     }catch(networkError){
-      throw new Error("Could not reach the Dreamwave AI server. Check your internet connection and confirm that the 'dreamwave-reply' Edge Function is deployed in your Supabase project. Browser detail: "+(networkError&&networkError.message||"Network/CORS request failed"));
+      throw new Error("Could not reach the Dreamwave AI server. Check your internet connection and confirm that the 'smart-worker' Edge Function is deployed in your Supabase project. Browser detail: "+(networkError&&networkError.message||"Network/CORS request failed"));
     }
 
     let payload={};
@@ -38,7 +38,7 @@
     }
     if(!response.ok){
       const detail=payload.error||payload.message||("HTTP "+response.status);
-      if(response.status===404)throw new Error("Supabase could not find the 'dreamwave-reply' Edge Function (HTTP 404). Deploy that function in Supabase, then try again.");
+      if(response.status===404)throw new Error("Supabase could not find the 'smart-worker' Edge Function (HTTP 404). Deploy that function in Supabase, then try again.");
       if(response.status===401||response.status===403)throw new Error("The AI server rejected your session (HTTP "+response.status+"). Sign out and sign in again. "+detail);
       throw new Error("Dreamwave AI server error (HTTP "+response.status+"): "+detail);
     }
