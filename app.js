@@ -66,7 +66,7 @@ async function startLibraryStory(id){
   const character={id:crypto.randomUUID(),name:item.character,gender:item.gender,age:item.age,bio:item.bio,setting:item.setting};
   if(currentUser&&supabaseClient){const {data,error}=await supabaseClient.from("characters").insert({...character,owner_id:currentUser.id}).select().single();if(error)throw error;character.id=data.id;}
   const story={id:crypto.randomUUID(),characterId:character.id,title:item.title,messages:[{role:"assistant",text:item.opening,at:Date.now()}],updated:new Date().toLocaleDateString(),updatedAt:Date.now()};
-  if(currentUser&&supabaseClient){const {data,error}=await supabaseClient.from("stories").insert({id:story.id,owner_id:currentUser.id,character_id:character.id,title:story.title}).select().single();if(error)throw error;story.id=data.id;const {error:msgError}=await supabaseClient.from("messages").insert({story_id:story.id,sender_id:currentUser.id,role:"assistant",content:item.opening});if(msgError)throw msgError;}
+  if(currentUser&&supabaseClient){const {data,error}=await supabaseClient.rpc("create_story_secure",{p_story_id:story.id,p_character_id:character.id,p_title:story.title});if(error)throw error;story.id=data;const {error:msgError}=await supabaseClient.from("messages").insert({story_id:story.id,sender_id:currentUser.id,role:"assistant",content:item.opening});if(msgError)throw msgError;}
   characters.unshift(character);stories.unshift(story);if(!currentUser||!supabaseClient){write("dw_characters",characters);write("dw_stories",stories)}
   active=character;activeStory=story;render();renderMessages(story);$("#chatName").textContent=character.name+" · "+item.title;chatDialog.showModal();
  }catch(error){alert("Couldn’t start this story: "+error.message)}
@@ -78,9 +78,9 @@ async function createStarterStory(character,scenario){
  const opening=fillStarter(scenario.opening,character);
  const story={id:crypto.randomUUID(),characterId:character.id,title:scenario.title,messages:[{role:"assistant",text:opening,at:Date.now()}],updated:new Date().toLocaleDateString(),updatedAt:Date.now()};
  if(currentUser&&supabaseClient){
-  const {data,error}=await supabaseClient.from("stories").insert({id:story.id,owner_id:currentUser.id,character_id:character.id,title:story.title}).select().single();
+  const {data,error}=await supabaseClient.rpc("create_story_secure",{p_story_id:story.id,p_character_id:character.id,p_title:story.title});
   if(error)throw error;
-  story.id=data.id;
+  story.id=data;
   const {error:messageError}=await supabaseClient.from("messages").insert({story_id:story.id,sender_id:currentUser.id,role:"assistant",content:opening});
   if(messageError)throw messageError;
  }
