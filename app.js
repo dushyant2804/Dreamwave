@@ -205,8 +205,10 @@ async function migrateLocalData(){
     const {error}=await supabaseClient.from("characters").upsert(rows,{onConflict:"id",ignoreDuplicates:true});if(error)throw error;
   }
   if(localStories.length){
-    const rows=localStories.map(s=>({id:s.id,owner_id:currentUser.id,character_id:s.characterId,title:s.title||"Untitled story"}));
-    const {error}=await supabaseClient.from("stories").upsert(rows,{onConflict:"id",ignoreDuplicates:true});if(error)throw error;
+    const rows=localStories.map(s=>({id:s.id,owner_id:currentUser.id,character_id:s.characterId||null,title:s.title||"Untitled story"}));
+    // Use a SECURITY DEFINER RPC for this one-time legacy migration. It verifies
+    // auth.uid() for every row and avoids PostgREST upsert's INSERT RLS edge case.
+    const {error}=await supabaseClient.rpc("migrate_legacy_stories",{p_stories:rows});if(error)throw error;
     const messageRows=localStories.flatMap(s=>(s.messages||[]).filter(m=>m.role==="user").map(m=>({story_id:s.id,sender_id:currentUser.id,role:"user",content:m.text||m.content||""}))).filter(m=>m.content);
     if(messageRows.length){const {error:messageError}=await supabaseClient.from("messages").insert(messageRows);if(messageError)throw messageError}
   }
