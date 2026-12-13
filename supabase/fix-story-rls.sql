@@ -82,3 +82,47 @@ with check (owner_id = (select auth.uid()));
 
 -- Keep row-level security enabled; ordinary app access remains owner/member scoped.
 alter table public.stories enable row level security;
+
+ 
+-- Securely create a normal story without relying on a browser-side INSERT policy.
+-- Only the authenticated account can create a story owned by itself.
+create or replace function public.create_story_secure(
+  p_story_id uuid,
+  p_character_id uuid,
+  p_title text
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_story_id uuid;
+begin
+  if v_user_id is null then
+    raise exception 'Sign in is required to create a story';
+  end if;
+
+  if p_story_id is null then
+    raise exception 'Story ID is required';
+  end if;
+
+  if p_character_id is not null and not exists (
+    select 1 from public.characters c
+    where c.id = p_character_id and c.owner_id = v_user_id
+  ) then
+    raise exception 'Character not found in this account';
+  end if;
+
+  insert into public.stories (id, owner_id, character_id, title)
+  values (p_story_id, v_user_id, p_character_id, coalesce(nullif(trim(p_title), ''), 'Untitled story'))
+  returning id into v_story_id;
+
+  return v_story_id;
+end;
+$$;
+
+revoke all on function public.create_story_secure(uuid, uuid, text) from public;
+grant execute on function public.create_story_secure(uuid, uuid, text) to authenticated;
+
