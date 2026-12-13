@@ -69,5 +69,16 @@ $$;
 revoke all on function public.migrate_legacy_stories(jsonb) from public;
 grant execute on function public.migrate_legacy_stories(jsonb) to authenticated;
 
+
+-- Normal story creation must also be allowed for the authenticated owner.
+-- This policy grants no access to other users' stories.
+drop policy if exists "story owner can create" on public.stories;
+drop policy if exists "dreamwave authenticated owner insert" on public.stories;
+create policy "dreamwave authenticated owner insert"
+on public.stories
+for insert
+to authenticated
+with check (owner_id = (select auth.uid()));
+
 -- Keep row-level security enabled; ordinary app access remains owner/member scoped.
 alter table public.stories enable row level security;
