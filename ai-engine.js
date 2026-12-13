@@ -15,7 +15,7 @@
     }
 
     onStatus("Connecting to the Dreamwave AI server…");
-    const endpoint=config.url.replace(/\\/$/,"")+"/functions/v1/dreamwave-reply";
+    const endpoint=config.url.replace(/\/$/,"")+"/functions/v1/dreamwave-reply";
     let response;
     try{
       response=await fetch(endpoint,{
