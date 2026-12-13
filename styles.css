@@ -49,3 +49,6 @@
 .library-copy>p:not(.library-tag){min-height:58px}
 @media(min-width:600px){.character-art{height:178px}.library-art{height:150px}}
 @media(prefers-reduced-motion:reduce){.character-card,.library-card{transition:none}}
+
+/* Real artwork for preset story-library covers */
+.library-art .story-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 35%;z-index:0}.library-art:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#100b1640 0%,transparent 38%,#100b1680 100%);pointer-events:none}.library-art .cover-monogram{display:none}
